@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='12' fill='%23161638'/%3E%3Ccircle cx='30' cy='30' r='9' fill='%230077e4'/%3E%3C/svg%3E">
+<title>Deck Preflight Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@400;700&display=swap">
+<style>
+/* Layout: one deep-navy field of drifting half-ring chains behind everything (the SketchDeck film's ground); the 16:9 walkthrough
+   screen floats on it, driven by the narration's word timings; the decks sit underneath in a quiet tray as proof.
+   One dark look on purpose, in every theme. */
+:root {
+  --navy: #161638; --deep: #0d0d26; --blue: #0077e4; --sky: #7fb8f0; --lav: #b8acff; --amber: #ff8a3d;
+  --paper: #eeece8; --mute: rgba(238, 236, 232, .62); --faint: rgba(238, 236, 232, .40); --hair: rgba(238, 236, 232, .14);
+  --glass: rgba(255, 255, 255, .045); --glass-2: rgba(255, 255, 255, .08);
+  --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --brand: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+body { background: var(--navy); color: var(--paper); font: 400 16px/1.55 var(--sans); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px }
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block }
+.page { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; display: grid; gap: 20px }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px }
+header.top h1 { font: 700 clamp(22px, 3vw, 30px)/1.1 var(--sans); letter-spacing: -0.02em; margin: 0 }
+header.top p { margin: 0; color: var(--mute); flex: 1 1 320px; min-width: 0 }
+a { color: var(--sky) }
+
+/* the screen */
+.screen { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-radius: 14px;
+  background: rgba(13, 13, 38, .34); box-shadow: 0 0 0 1px var(--hair), 0 30px 80px -40px rgba(0, 0, 0, .8) }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; color: var(--paper);
+  font: 400 30px/1.35 var(--sans); overflow: hidden }
+.chrome { position: absolute; left: 140px; right: 140px; top: 64px; display: flex; justify-content: space-between; align-items: center;
+  font: 600 18px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); z-index: 3 }
+.chrome .mark { display: flex; align-items: center; gap: 14px; color: var(--paper); letter-spacing: .02em; text-transform: none; font: 700 24px/1 var(--sans) }
+.chrome .mark i { width: 14px; height: 14px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 5px rgba(0, 119, 228, .22) }
+.scene { position: absolute; inset: 0; padding: 150px 140px 170px; visibility: hidden }
+.scene h2 { font: 700 70px/1.02 var(--sans); letter-spacing: -0.035em; margin: 0; text-wrap: balance }
+.dim { color: var(--lav); font-weight: 600 }
+.label { font: 600 17px/1.2 var(--sans); color: var(--faint); letter-spacing: .14em; text-transform: uppercase }
+.thumb { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 24px 50px -26px rgba(0, 0, 0, .75) }
+.card { background: var(--glass); border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10) }
+.chip { display: inline-flex; align-items: center; gap: 10px; font: 600 20px/1 var(--sans); padding: 10px 15px; border-radius: 999px; white-space: nowrap }
+.chip.ok { background: rgba(0, 119, 228, .20); color: var(--sky) }
+.chip.lav { background: rgba(184, 172, 255, .16); color: #d6cfff }
+.chip.warn { background: rgba(255, 138, 61, .16); color: #ffb37f }
+.chip.line { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); color: var(--mute); font-weight: 500 }
+
+/* timing: every timed element reads --k (in) and --x (out), 0..1, from the narration */
+[data-in], [data-out] { opacity: calc(var(--k, 1) * (1 - var(--x, 0))); transform: translateY(calc((1 - var(--k, 1)) * 26px)) }
+.fade[data-in], .fade[data-out] { transform: none }
+.grow[data-in] { transform: scaleX(var(--k, 1)); transform-origin: 0 50%; opacity: calc(1 - var(--x, 0)) }
+.punch[data-at] { opacity: calc(min(1, var(--k, 0) * 3)); transform: scale(calc(1 + (1 - var(--k, 0)) * .16)) }
+.fade[data-at] { opacity: var(--k, 0) }
+.punch[data-in] { opacity: calc(min(1, var(--k, 1) * 3) * (1 - var(--x, 0))); transform: scale(calc(1 + (1 - var(--k, 1)) * .16)) }
+[data-group] > [data-focus] { opacity: calc(var(--k, 1) * (1 - var(--x, 0)) * (1 - .62 * var(--g, 0) * (1 - var(--f, 0)))) }
+
+#cap { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); max-width: 1500px; z-index: 5;
+  font: 500 36px/1.3 var(--sans); color: #fff; background: rgba(13, 13, 38, .84); padding: 12px 26px 14px; border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); text-align: center; white-space: nowrap; opacity: 0 }
+#cap.on { opacity: 1 }
+body.nocc #cap { display: none }
+
+/* 1 · decisions as rules */
+.hero { font: 800 100px/0.98 var(--sans); letter-spacing: -0.045em; margin: 0; max-width: 1500px }
+.hero .dim { font-weight: 700 }
+.teams { position: absolute; left: 140px; right: 140px; top: 480px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px }
+.team { display: grid; gap: 14px; align-content: start }
+.team b { font: 700 30px/1.1 var(--sans); letter-spacing: -0.015em }
+.team span.pref { color: var(--mute); font-size: 24px; line-height: 1.3 }
+.rule { justify-self: start; font: 600 19px/1 var(--sans); padding: 9px 13px; border-radius: 8px; white-space: nowrap;
+  background: rgba(184, 172, 255, calc(.14 * (1 - var(--d, 0)))); color: #d6cfff;
+  box-shadow: inset 0 0 0 1px rgba(127, 184, 240, calc(.9 * var(--d, 0))) }
+.rule b { font: inherit; color: var(--paper) }
+
+/* 2 · the idea */
+.idea { position: absolute; left: 140px; right: 140px; top: 390px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px }
+.panel { padding: 30px 36px; display: grid; align-content: start }
+.panel header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 18px; border-bottom: 1px solid var(--hair) }
+.panel header b { font: 700 32px/1.1 var(--sans) }
+.row { display: grid; grid-template-columns: 190px 1fr; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--hair); align-items: baseline }
+.row:last-child { border-bottom: 0 }
+.row .v { font-size: 28px; line-height: 1.3 }
+.bans { display: flex; flex-wrap: wrap; gap: 10px }
+.bans s { font: 600 21px/1 var(--sans); color: #ffb37f; text-decoration-thickness: 2px; background: rgba(255, 138, 61, .12); padding: 8px 11px; border-radius: 6px }
+.type { display: flex; gap: 26px; align-items: baseline; font-family: var(--brand); font-size: 48px; line-height: 1 }
+.swatches { display: flex; gap: 14px }
+.sw { width: 58px; height: 58px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18) }
+.pairs { display: flex; gap: 12px }
+.pair { width: 72px; height: 54px; border-radius: 8px; display: grid; place-items: center; font: 700 26px/1 var(--brand); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) }
+.mini { width: 220px; height: 124px; border-radius: 6px; background: #fff; position: relative }
+.mini img { position: absolute; right: 14px; bottom: 12px; width: 72px }
+.mini i { position: absolute; left: 14px; top: 16px; width: 118px; height: 10px; border-radius: 3px; background: #15161A }
+.mini i + i { top: 34px; width: 88px; background: #DADDE3 }
+
+/* 3 · how it works */
+.pipe { position: absolute; left: 140px; right: 140px; top: 190px; height: 170px }
+.node { position: absolute; top: 0; width: 260px; transform: translateX(-13px) }
+.node .c { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--paper); position: relative }
+.node .c::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--paper); opacity: var(--d, 0) }
+.node .c::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 12px rgba(0, 119, 228, .22); transform: scale(calc(.4 + .6 * var(--f, 0))); opacity: var(--f, 0) }
+.node b { display: block; margin-top: 22px; font: 700 31px/1.1 var(--sans); letter-spacing: -0.015em; opacity: calc(.42 + .58 * max(var(--f, 0), var(--d, 0))) }
+.node small { display: block; margin-top: 8px; font: 500 20px/1.3 var(--sans); color: var(--mute); opacity: calc(.42 + .58 * max(var(--f, 0), var(--d, 0))) }
+.wire { position: absolute; top: 12px; height: 2px; background: var(--hair) }
+.wire i { position: absolute; inset: 0; background: var(--blue) }
+.loop { position: absolute; top: -46px; font: 600 19px/1 var(--sans); color: var(--lav); display: flex; gap: 8px; align-items: center; letter-spacing: .02em }
+.detail { position: absolute; left: 140px; right: 140px; top: 420px; height: 470px }
+.detail > div { position: absolute; inset: 0 }
+.brief { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: start }
+.brief .card { padding: 32px 36px; display: grid; gap: 18px }
+.brief p { margin: 0; font-size: 34px; line-height: 1.32 }
+.src { display: grid; gap: 14px; align-content: start; padding-top: 8px }
+.src .chip { justify-self: start }
+pre.code { margin: 0; padding: 30px 36px; font: 400 22px/1.55 ui-monospace, Menlo, monospace; background: var(--deep); color: #e6e6f2; border-radius: 16px; white-space: pre-wrap; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) }
+pre.code .k { color: var(--lav) } pre.code .s { color: #f1f0ec } pre.code .n { color: #ffb37f } pre.code .c { color: #7d7fa6 }
+.draft { display: grid; grid-template-columns: 1.45fr 1fr; gap: 44px; align-items: start }
+.aside { display: grid; gap: 18px; padding-top: 6px }
+.aside .chip { justify-self: start }
+.aside p { margin: 0; font-size: 30px; line-height: 1.35; color: var(--mute) }
+.check { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start }
+.round { padding: 28px 32px; display: grid; gap: 18px }
+.issue { display: flex; gap: 16px; align-items: center; font-size: 28px }
+.strike { position: relative }
+.strike::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 3px; background: var(--paper); transform: scaleX(var(--k2, 0)); transform-origin: 0 50% }
+.build { display: grid; gap: 26px }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 16px }
+.steps { display: flex; gap: 18px; align-items: center; font: 600 20px/1 var(--sans); color: var(--mute); letter-spacing: .02em }
+.steps i { width: 30px; height: 2px; background: var(--hair) }
+.preflight { display: grid; grid-template-columns: 820px 1fr; gap: 56px; align-items: center }
+.scanwrap { position: relative }
+.scan { position: absolute; top: -10px; bottom: -10px; width: 3px; background: var(--blue); box-shadow: 0 0 0 7px rgba(0, 119, 228, .22); left: calc(var(--k, 0) * 100%); opacity: calc(min(1, var(--k, 0) * 12) * (1 - var(--x, 0))) }
+.ticks { display: grid; gap: 18px }
+.tick { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 16px; font-size: 32px }
+.tick svg { width: 34px; height: 34px }
+.report { display: grid; grid-template-columns: 1fr 470px; gap: 52px; align-items: center }
+.browser { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 30px 60px -30px rgba(0, 0, 0, .8); background: #fff }
+.browser .bar { height: 42px; background: #1d1d44; display: flex; align-items: center; gap: 9px; padding: 0 16px }
+.browser .bar i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, .22) }
+.browser .bar span { margin-left: 14px; font: 500 16px/1 var(--sans); color: var(--mute) }
+.browser img { display: block; width: 100%; height: 410px; object-fit: cover; object-position: top }
+
+/* 4 · tested, then the payoff */
+.four { position: absolute; left: 140px; right: 140px; top: 360px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px }
+.four figure { margin: 0; display: grid; gap: 14px }
+.four figcaption { font: 600 18px/1.2 var(--sans); color: var(--faint); letter-spacing: .12em; text-transform: uppercase }
+.tuned { position: absolute; left: 140px; top: 720px; display: flex; gap: 14px }
+.tuned .chip { font-size: 24px; padding: 13px 20px }
+.payoff { position: absolute; left: 140px; right: 140px; top: 180px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px }
+.big { display: grid; gap: 6px; align-content: start; justify-items: center; text-align: center; transform-origin: 50% 55% }
+.big b { font: 800 250px/0.9 var(--sans); letter-spacing: -0.06em; font-variant-numeric: tabular-nums }
+.big span { font: 600 34px/1.2 var(--sans); color: var(--mute) }
+.big.blue b { color: var(--sky) } .big.lav b { color: var(--lav) }
+.line2 { position: absolute; left: 140px; right: 140px; top: 560px; display: flex; justify-content: center; gap: 56px; align-items: baseline; font: 700 64px/1 var(--sans); letter-spacing: -0.03em }
+.line2 > span { transform-origin: 50% 60% }
+.line2 em { font-style: normal; color: var(--sky) }
+.tray { position: absolute; left: 140px; right: 140px; top: 720px; padding: 20px 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+  background: rgba(255, 255, 255, .035); border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08) }
+.tray .deck { display: grid; gap: 10px }
+.tray .deck header { display: flex; justify-content: space-between; align-items: center; font: 600 16px/1 var(--sans); color: var(--mute); letter-spacing: .1em; text-transform: uppercase }
+.tray .deck header em { font-style: normal; color: var(--sky); letter-spacing: .04em }
+.tray .mini6 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px }
+.tray .mini6 img { width: 100%; height: auto; border-radius: 3px; display: block; opacity: .92 }
+
+/* the opening sting: a title on the navy, landing on the hit */
+.intro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; visibility: hidden; z-index: 4 }
+.intro .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 14px rgba(0, 119, 228, .22) }
+.intro h1 { margin: 0; font: 800 150px/1 var(--sans); letter-spacing: -0.05em }
+.intro p { margin: 0; font: 600 22px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--lav) }
+.intro .punch { transform-origin: 50% 50% }
+
+/* 5 · close */
+.closing { position: absolute; left: 140px; right: 140px; top: 230px; display: grid; gap: 28px }
+.closing p { margin: 0; font: 800 68px/1.04 var(--sans); letter-spacing: -0.04em }
+.closing p:nth-child(2) { color: var(--lav) }
+.sign { position: absolute; left: 140px; right: 140px; top: 760px; display: flex; justify-content: space-between; align-items: end; border-top: 1px solid var(--hair); padding-top: 24px }
+.sign b { font: 800 40px/1 var(--sans); letter-spacing: -0.03em }
+.sign span { font: 500 20px/1.5 var(--sans); color: var(--mute); text-align: right }
+
+/* transport */
+.transport { display: grid; grid-template-columns: auto auto 1fr auto; gap: 16px; align-items: center }
+.btn { appearance: none; border: 0; background: var(--paper); color: var(--navy); width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
+.btn svg { width: 18px; height: 18px }
+.btn.ghost { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px var(--hair); width: auto; border-radius: 999px; padding: 0 16px; font: 600 13px/1 var(--sans); letter-spacing: .08em }
+.btn.ghost[aria-pressed="true"] { background: var(--paper); color: var(--navy); box-shadow: none }
+.btn:focus-visible, .chap:focus-visible, #scrub:focus-visible, .proof a:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px }
+.time { font: 500 13px/1 var(--sans); color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap }
+#scrub { position: relative; height: 28px; cursor: pointer; min-width: 0 }
+#scrub .track { position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: var(--hair) }
+#scrub .fill { position: absolute; left: 0; top: 13px; height: 2px; background: var(--blue); width: 0 }
+#scrub .tick { position: absolute; top: 9px; width: 1px; height: 10px; background: var(--faint); display: block }
+#scrub .knob { position: absolute; top: 7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--paper) }
+.chapters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--hair) }
+.chap { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--hair); text-align: left; padding: 12px 12px 12px 0; display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: baseline; cursor: pointer; color: var(--mute); font: 500 15px/1.3 var(--sans) }
+.chap .n, .chap .d { font: 500 12px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--faint) }
+.chap[aria-current="true"] { color: var(--paper) }
+.chap[aria-current="true"] .n { color: var(--sky) }
+.proof { display: grid; gap: 4px; padding: 18px 20px; background: rgba(13, 13, 38, .42); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair) }
+.proof h3 { margin: 0 0 8px; font: 600 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--faint) }
+.prow { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair) }
+.prow b { display: block; font-weight: 600; font-size: 15px }
+.prow small { color: var(--mute); font-size: 13px }
+.prow .strip8 { display: flex; gap: 6px; overflow: hidden; min-width: 0 }
+.prow .strip8 img { height: 42px; width: auto; border-radius: 3px; opacity: .85; flex: none }
+.prow a { font: 600 13px/1 var(--sans); white-space: nowrap; text-decoration: none; padding: 9px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hair); color: var(--paper) }
+.prow a:hover { background: var(--glass-2) }
+.prow .ok { display: block; color: var(--sky); font-size: 13px; font-weight: 600; margin-top: 2px }
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; padding-top: 6px; color: var(--mute); font-size: 15px }
+.notes b { color: var(--paper); display: block; font-weight: 600; margin-bottom: 4px }
+.notes p { margin: 0 }
+.playover { position: absolute; inset: 0; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; z-index: 6 }
+.playover span { width: 92px; height: 92px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; box-shadow: 0 0 0 10px rgba(238, 236, 232, .12), 0 20px 40px -12px rgba(0, 0, 0, .6) }
+.playover svg { width: 30px; height: 30px; margin-left: 5px; color: var(--navy) }
+@media (max-width: 760px) {
+  .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .notes { grid-template-columns: 1fr }
+  .transport { grid-template-columns: auto 1fr auto }
+  .transport .time { display: none }
+  .playover span { width: 60px; height: 60px }
+  .playover svg { width: 22px; height: 22px }
+  .prow { grid-template-columns: minmax(0, 1fr) auto }
+  .prow .strip8 { grid-column: 1 / -1; grid-row: 2 }
+}
+@media (prefers-reduced-motion: reduce) { [data-in], [data-out] { transform: none !important } }
+
+/* film mode: the screen alone, full size, for frame capture */
+body.film { padding: 0; overflow: hidden }
+body.film .page { max-width: none; display: block }
+body.film .page > :not(.screen) { display: none }
+body.film .screen { width: 1920px; height: 1080px; border-radius: 0; box-shadow: none; aspect-ratio: auto; background: transparent }
+body.film .playover { display: none }
+</style>
+
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="page">
+  <header class="top">
+    <h1>Deck Preflight</h1>
+    <p>Each team's preferences as rules, applied to every Google Slides deck, every time. A two-minute narrated walkthrough.</p>
+  </header>
+
+  <div class="screen" id="screen">
+    <div id="stage">
+      <div class="chrome">
+        <span class="mark" id="mark"><i></i>Deck Preflight</span>
+        <span id="chapterLabel">01 / 05 · Decisions as rules</span>
+      </div>
+
+      <!-- the opening sting -->
+      <section class="intro" id="intro">
+        <i class="dot punch" data-at="0.0" data-dur="0.5"></i>
+        <h1 class="punch" data-at="0.04" data-dur="0.42">Deck Preflight</h1>
+        <p class="fade" data-at="0.55" data-dur="0.6">Rules for every deck</p>
+      </section>
+
+      <!-- 1 · Decisions as rules -->
+      <section class="scene">
+        <h1 class="hero">Every preference<br>is a decision. <span class="dim" data-in="rule-0.2">Make it a rule.</span></h1>
+        <div class="teams" data-group>
+          <div class="team" data-in="client+0.2" data-focus="board..launch"><img class="thumb" src="assets/r3-board-02.jpg" alt=""><b>Board &amp; Finance</b><span class="pref">Figures and a decision</span><span class="rule" data-in="decision#2" data-done="time"><b>decision</b> · last slide</span></div>
+          <div class="team" data-in="client+0.4" data-focus="launch..each"><img class="thumb" src="assets/r3-launch-03.jpg" alt=""><b>Brand &amp; Launch</b><span class="pref">Giant type, few words</span><span class="rule" data-in="decision#2+0.15" data-done="time+0.1"><b>body</b> · 14 words max</span></div>
+          <div class="team" data-in="client+0.6"><img class="thumb" src="assets/r3-field-09.jpg" alt=""><b>Field Enablement</b><span class="pref">Steps for the call</span><span class="rule" data-in="decision#2+0.3" data-done="time+0.2"><b>rail</b> · call stage</span></div>
+          <div class="team" data-in="client+0.8"><img class="thumb" src="assets/r3-customer-04.jpg" alt=""><b>Customer Stories</b><span class="pref">Real customer voices</span><span class="rule" data-in="decision#2+0.45" data-done="time+0.3"><b>quotes</b> · word for word</span></div>
+        </div>
+      </section>
+
+      <!-- 2 · The idea -->
+      <section class="scene">
+        <h2>Turn decisions into rules.<br><span class="dim" data-in="checks">Check every deck against them.</span></h2>
+        <div class="idea">
+          <div class="card panel" data-in="profile">
+            <header><b>Board &amp; Finance</b><span class="label">profiles/board.json</span></header>
+            <div class="row" data-in="slides"><span class="label">Slides</span><span class="v">5 to 8</span></div>
+            <div class="row" data-in="words"><span class="label">Words</span><span class="v">70 a slide, at most</span></div>
+            <div class="row" data-in="titles"><span class="label">Titles</span><span class="v">A full sentence that ends in a full stop</span></div>
+            <div class="row" data-in="required"><span class="label">Required</span><span class="v">Summary second, decision last</span></div>
+            <div class="row" data-in="banned"><span class="label">Banned</span><span class="v bans"><s>exciting</s><s>leverage</s><s>approximately</s></span></div>
+          </div>
+          <div class="card panel" data-in="brand">
+            <header><b>Brand</b><span class="label">every team</span></header>
+            <div class="row" data-in="typeface"><span class="label">Type</span><span class="type"><span>Inter Tight</span><b>Bold</b></span></div>
+            <div class="row" data-in="colours"><span class="label">Colours</span><span class="swatches"><i class="sw" style="background:#000"></i><i class="sw" style="background:#fff"></i><i class="sw" style="background:#E2CBFF"></i><i class="sw" style="background:#FF6242"></i><i class="sw" style="background:#DADDE3"></i></span></div>
+            <div class="row" data-in="contrast"><span class="label">Pairs</span><span class="pairs"><i class="pair" style="background:#fff;color:#000">Aa</i><i class="pair" style="background:#E2CBFF;color:#000">Aa</i><i class="pair" style="background:#DADDE3;color:#000">Aa</i><i class="pair" style="background:#000;color:#fff">Aa</i></span></div>
+            <div class="row" data-in="logo"><span class="label">Logo</span><span class="mini"><i></i><i></i><img src="assets/logo-black.png" alt=""></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · How it works -->
+      <section class="scene">
+        <div class="pipe">
+          <div class="wire" style="left:13px;width:1380px"></div>
+          <div class="wire" style="left:13px;width:276px"><i class="grow" data-in="claude"></i></div>
+          <div class="wire" style="left:289px;width:276px"><i class="grow" data-in="standin"></i></div>
+          <div class="wire" style="left:565px;width:276px"><i class="grow" data-in="slides"></i></div>
+          <div class="wire" style="left:841px;width:276px"><i class="grow" data-in="preflight"></i></div>
+          <div class="wire" style="left:1117px;width:276px"><i class="grow" data-in="report"></i></div>
+          <div class="loop" style="left:330px" data-in="repaired"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M18 11a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M16.5 2.5v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>repair, up to 2 rounds</div>
+          <div class="node" style="left:0px" data-focus="brief-0.2..claude" data-done="claude"><div class="c"></div><b>Brief</b><small>the ask + source</small></div>
+          <div class="node" style="left:276px" data-focus="claude..standin" data-done="standin"><div class="c"></div><b>Draft</b><small>Claude, team style</small></div>
+          <div class="node" style="left:552px" data-focus="standin..slides" data-done="slides"><div class="c"></div><b>Stand-in check</b><small>before building</small></div>
+          <div class="node" style="left:828px" data-focus="slides..preflight" data-done="preflight"><div class="c"></div><b>Build</b><small>Google Slides API</small></div>
+          <div class="node" style="left:1104px" data-focus="preflight..report" data-done="report"><div class="c"></div><b>Preflight</b><small>read back, check</small></div>
+          <div class="node" style="left:1380px" data-focus="report..end"><div class="c"></div><b>Report</b><small>deck + report</small></div>
+        </div>
+        <div class="detail">
+          <div class="brief" data-in="brief" data-out="claude-0.2">
+            <div class="card"><span class="label">The brief</span><p>Board paper for the December meeting. The board is asked to add Escalation Alerts to the pilot scope and approve the $85,000 build.</p></div>
+            <div class="src"><span class="label">Source content</span><span class="chip line">Shadowing study · 40 escalations</span><span class="chip line">Two approved quotes</span><span class="chip line">Internal planning notes</span><span class="chip line">Field guidance</span></div>
+          </div>
+          <div class="draft" data-in="claude" data-out="standin-0.2">
+<pre class="code"><span class="c">// slide 2 of the outline, as Claude wrote it</span>
+{ <span class="k">"layout"</span>: <span class="s">"kpis"</span>,
+  <span class="k">"title"</span>: <span class="s">"Escalations reach leads by phone first, and alerts fit the pilot budget for $85,000."</span>,
+  <span class="k">"items"</span>: [
+    { <span class="k">"value"</span>: <span class="n">"31"</span>, <span class="k">"label"</span>: <span class="s">"of 40 escalations reached the lead by phone…"</span> },
+    { <span class="k">"value"</span>: <span class="n">"2 days"</span>, <span class="k">"label"</span>: <span class="s">"median from first request to escalation…"</span> },
+    { <span class="k">"value"</span>: <span class="n">"$85,000"</span>, <span class="k">"label"</span>: <span class="s">"build cost, inside the FY27 pilot budget"</span> } ],
+  <span class="k">"notes"</span>: <span class="s">"Source: Sonderline shadowing study, Oct–Nov 2026…"</span> }</pre>
+            <div class="aside" data-in="source"><span class="chip lav">only facts from the source</span><p>Every figure has to appear in the client's source content. Board slides name their source in the notes.</p></div>
+          </div>
+          <div class="check" data-in="standin" data-out="slides-0.2">
+            <div class="card round"><span class="label">Draft round 0</span>
+              <div class="issue"><span class="chip warn">word-count</span><span class="strike" data-k2="repaired">Slide 5 has 73 words. The limit is 70.</span></div>
+            </div>
+            <div class="card round" data-in="repaired"><span class="label">Draft round 1</span>
+              <div class="issue"><span class="chip ok">clean</span><span>0 must-fix, 0 to review. Build it.</span></div>
+            </div>
+          </div>
+          <div class="build" data-in="slides" data-out="preflight-0.2">
+            <div class="steps"><span>copy the template</span><i></i><span data-in="library">duplicate library slides</span><i></i><span data-in="fills">fill them in</span></div>
+            <div class="strip">
+              <img class="thumb" src="assets/r3-board-01.jpg" alt="" data-in="library-0.3">
+              <img class="thumb" src="assets/r3-board-02.jpg" alt="" data-in="library-0.1">
+              <img class="thumb" src="assets/r3-board-03.jpg" alt="" data-in="library+0.1">
+              <img class="thumb" src="assets/r3-board-04.jpg" alt="" data-in="library+0.3">
+              <img class="thumb" src="assets/r3-board-05.jpg" alt="" data-in="library+0.5">
+              <img class="thumb" src="assets/r3-board-06.jpg" alt="" data-in="library+0.7">
+              <img class="thumb" src="assets/r3-board-07.jpg" alt="" data-in="library+0.9">
+            </div>
+          </div>
+          <div class="preflight" data-in="preflight" data-out="report-0.2">
+            <div class="scanwrap"><img class="thumb" src="assets/r3-board-04.jpg" alt=""><i class="scan fade" data-in="google" data-dur="7.5"></i></div>
+            <div class="ticks">
+              <div class="tick" data-in="fonts"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(0,119,228,.22)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#7fb8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fonts</span><span class="chip line">font</span></div>
+              <div class="tick" data-in="colours"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(0,119,228,.22)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#7fb8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Colours</span><span class="chip line">palette</span></div>
+              <div class="tick" data-in="contrast"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(0,119,228,.22)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#7fb8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Contrast</span><span class="chip line">contrast</span></div>
+              <div class="tick" data-in="overflows"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(0,119,228,.22)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#7fb8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Text fits its box</span><span class="chip line">overflow</span></div>
+              <div class="tick" data-in="numbers"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="rgba(0,119,228,.22)"/><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#7fb8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Numbers from the source</span><span class="chip line">source-number</span></div>
+            </div>
+          </div>
+          <div class="report" data-in="report">
+            <div class="browser"><div class="bar"><i></i><i></i><i></i><span>Preflight report · Board paper</span></div><img src="assets/report.jpg" alt=""></div>
+            <div class="aside"><span class="chip ok">Ready: no issues found</span><p>A normal Google Slides deck a designer keeps editing, with each slide's check beside it.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 · Tested and tuned, then the payoff -->
+      <section class="scene">
+        <h2 data-out="result-0.1">Tested and tuned<br><span class="dim" data-in="template">Four teams, four templates</span></h2>
+        <div class="four" data-out="result-0.1">
+          <figure data-in="board"><img class="thumb" src="assets/r3-board-04.jpg" alt=""><figcaption>Board paper</figcaption></figure>
+          <figure data-in="launch"><img class="thumb" src="assets/r3-launch-03.jpg" alt=""><figcaption>Launch keynote</figcaption></figure>
+          <figure data-in="field"><img class="thumb" src="assets/r3-field-09.jpg" alt=""><figcaption>Field playbook</figcaption></figure>
+          <figure data-in="customer"><img class="thumb" src="assets/r3-customer-04.jpg" alt=""><figcaption>Customer story</figcaption></figure>
+        </div>
+        <div class="tuned" data-out="result-0.1"><span class="chip ok" data-in="bug">builder bug fixed</span><span class="chip lav" data-in="tuning">rules tuned for better layouts</span></div>
+
+        <div class="payoff">
+          <div class="big punch" data-in="60-0.02" data-dur="0.38"><b>60</b><span>faults planted</span></div>
+          <div class="big blue punch" data-in="60#2-0.02" data-dur="0.38"><b>60</b><span>caught</span></div>
+          <div class="big lav punch" data-in="zero-0.02" data-dur="0.38"><b>0</b><span>false alarms</span></div>
+        </div>
+        <div class="line2"><span class="punch" data-in="clean-0.02" data-dur="0.38"><em>Every deck</em> clean.</span><span class="punch" data-in="minute-0.02" data-dur="0.38">About a minute each.</span></div>
+        <div class="tray fade" data-in="clean+0.25" data-dur="0.9">
+          <div class="deck"><header>Board paper <em>✓ clean</em></header><div class="mini6"><img src="assets/r3-board-01.jpg" alt=""><img src="assets/r3-board-02.jpg" alt=""><img src="assets/r3-board-03.jpg" alt=""><img src="assets/r3-board-04.jpg" alt=""></div></div>
+          <div class="deck"><header>Launch keynote <em>✓ clean</em></header><div class="mini6"><img src="assets/r3-launch-01.jpg" alt=""><img src="assets/r3-launch-03.jpg" alt=""><img src="assets/r3-launch-06.jpg" alt=""><img src="assets/r3-launch-08.jpg" alt=""></div></div>
+          <div class="deck"><header>Field playbook <em>✓ clean</em></header><div class="mini6"><img src="assets/r3-field-01.jpg" alt=""><img src="assets/r3-field-05.jpg" alt=""><img src="assets/r3-field-09.jpg" alt=""><img src="assets/r3-field-10.jpg" alt=""></div></div>
+          <div class="deck"><header>Customer story <em>✓ clean</em></header><div class="mini6"><img src="assets/r3-customer-01.jpg" alt=""><img src="assets/r3-customer-03.jpg" alt=""><img src="assets/r3-customer-04.jpg" alt=""><img src="assets/r3-customer-08.jpg" alt=""></div></div>
+        </div>
+      </section>
+
+      <!-- 5 · Close -->
+      <section class="scene">
+        <div class="closing">
+          <p data-in="designers">Designers keep working in Google Slides.</p>
+          <p data-in="rules">The rules live in files the account lead can read.</p>
+          <p data-in="every">Every deck arrives with proof that it's on brand.</p>
+        </div>
+        <div class="sign" data-in="brand+0.8"><b>Deck Preflight</b><span>Google Slides API · Claude · Python<br>Jon Toews · November 2026</span></div>
+      </section>
+
+      <div id="cap"></div>
+    </div>
+    <button class="playover" id="playover" aria-label="Play the walkthrough"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></span></button>
+  </div>
+
+  <div class="transport">
+    <button class="btn" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
+    <span class="time" id="time">0:00 / 2:05</span>
+    <div id="scrub" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="125" aria-valuenow="0"><div class="track"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+    <button class="btn ghost" id="cc" aria-pressed="true" aria-label="Captions">CC</button>
+  </div>
+  <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
+
+  <section class="proof" aria-label="The decks">
+    <h3>The proof · four decks from the final run, all clean</h3>
+    <div class="prow"><div><b>Board paper: Escalation Alerts</b><small>Board &amp; Finance · ledger · 7 slides</small><span class="ok">✓ clean</span></div><div class="strip8"><img src="assets/r3-board-01.jpg" alt=""><img src="assets/r3-board-02.jpg" alt=""><img src="assets/r3-board-03.jpg" alt=""><img src="assets/r3-board-04.jpg" alt=""><img src="assets/r3-board-05.jpg" alt=""><img src="assets/r3-board-06.jpg" alt=""><img src="assets/r3-board-07.jpg" alt=""></div><a href="https://docs.google.com/presentation/d/1G7axHp_rDk2OjXnDYxCxUbhEKueRUKH_pvFRKlGpvS4/edit" target="_blank" rel="noopener">Open in Slides</a></div>
+    <div class="prow"><div><b>See it before the phone rings</b><small>Brand &amp; Launch · poster · 11 slides</small><span class="ok">✓ clean</span></div><div class="strip8"><img src="assets/r3-launch-01.jpg" alt=""><img src="assets/r3-launch-02.jpg" alt=""><img src="assets/r3-launch-03.jpg" alt=""><img src="assets/r3-launch-04.jpg" alt=""><img src="assets/r3-launch-06.jpg" alt=""><img src="assets/r3-launch-08.jpg" alt=""><img src="assets/r3-launch-09.jpg" alt=""><img src="assets/r3-launch-11.jpg" alt=""></div><a href="https://docs.google.com/presentation/d/1_iGOv4ig5leEVERt_80R8QoqFOk2WnYw8P-lvf4-mIQ/edit" target="_blank" rel="noopener">Open in Slides</a></div>
+    <div class="prow"><div><b>Escalation Alerts: field playbook</b><small>Field Enablement · playbook · 10 slides</small><span class="ok">✓ clean</span></div><div class="strip8"><img src="assets/r3-field-01.jpg" alt=""><img src="assets/r3-field-02.jpg" alt=""><img src="assets/r3-field-05.jpg" alt=""><img src="assets/r3-field-06.jpg" alt=""><img src="assets/r3-field-07.jpg" alt=""><img src="assets/r3-field-09.jpg" alt=""><img src="assets/r3-field-10.jpg" alt=""></div><a href="https://docs.google.com/presentation/d/1bdnci7Dfu7FIxf0TopyQVJcwltUAP7Y5GA8ArF29d8Y/edit" target="_blank" rel="noopener">Open in Slides</a></div>
+    <div class="prow"><div><b>The warning signs were already there</b><small>Customer Stories · editorial · 8 slides</small><span class="ok">✓ clean</span></div><div class="strip8"><img src="assets/r3-customer-01.jpg" alt=""><img src="assets/r3-customer-02.jpg" alt=""><img src="assets/r3-customer-03.jpg" alt=""><img src="assets/r3-customer-04.jpg" alt=""><img src="assets/r3-customer-05.jpg" alt=""><img src="assets/r3-customer-06.jpg" alt=""><img src="assets/r3-customer-08.jpg" alt=""></div><a href="https://docs.google.com/presentation/d/1agWYQWOy5ZlmrZtvN3PJSCVltUZ1ZUNmjfSQIL2z3mQ/edit" target="_blank" rel="noopener">Open in Slides</a></div>
+  </section>
+
+  <section class="notes">
+    <p><b>What this is</b>A proof of concept for the SketchDeck interview. Sonderline is the fictional brand from the exercise, standing in for a large client. Its teams, figures and quotes are made up.</p>
+    <p><b>How it was made</b>Jon's voice, made with ElevenLabs. The screen is driven by the narration's word timings; the captions come from the same script.</p>
+  </section>
+</div>
+
+<audio id="vo" preload="auto" src="audio/vo.mp3"></audio>
+<script src="timeline.js"></script>
+<script>
+(() => {
+  const TL = window.TL;
+  const qs = new URLSearchParams(location.search);
+  const film = qs.has("film");
+  if (film) document.body.classList.add("film");
+  if (film && qs.get("cc") === "0") document.body.classList.add("nocc");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const stage = document.getElementById("stage");
+  const screen = document.getElementById("screen");
+  const scenes = [...stage.querySelectorAll(".scene")];
+  const cap = document.getElementById("cap");
+  const norm = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+  const snap = (x) => 1 - Math.pow(1 - clamp(x), 4);
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  /* ---------- the ground: half-ring chains from the SketchDeck film, drifting; each drum hit steps them on ---------- */
+  const cv = document.getElementById("bg"), X = cv.getContext("2d");
+  const RW = 0.2986, PI = Math.PI;
+  const ROWS = [];   // plain navy behind the video; add rows here to bring the half-ring chains back
+  function half(cx, cy, R, a0, sweep) {
+    const r = R * (1 - RW);
+    X.beginPath(); X.arc(cx, cy, R, a0, a0 + sweep, false); X.arc(cx, cy, r, a0 + sweep, a0, true); X.closePath(); X.fill();
+  }
+  function hitState(t) { // steps taken (eased) and a short glow after each hit
+    let steps = 0, glow = 0;
+    for (const h of TL.hits || []) {
+      const d = t - h.t; if (d < 0) break;
+      steps += (h.big ? 2 : 1) * snap(d / 0.45);
+      glow = Math.max(glow, Math.exp(-d * 3.2) * (h.big ? 1 : 0.7));
+    }
+    return { steps, glow };
+  }
+  function drawBG(drift, t) {
+    const w = cv.width, h = cv.height;
+    X.fillStyle = "#161638"; X.fillRect(0, 0, w, h);
+    const { steps, glow } = hitState(t);
+    for (const row of ROWS) {
+      const R = row.r * h, pitch = 2 * R * (1 - RW / 2), y = row.y * h;
+      const off = row.d * (drift * row.v + steps) * pitch;
+      X.fillStyle = `rgba(${row.c},${Math.min(0.5, row.a + glow * 0.16)})`;
+      const i0 = Math.floor((-off - 2 * pitch) / pitch), i1 = Math.ceil((w - off + 2 * pitch) / pitch);
+      for (let i = i0; i <= i1; i++) {
+        const cx = i * pitch + off;
+        if (i & 1) half(cx, y, R, PI, PI); else half(cx, y, R, 0, PI);
+      }
+    }
+    const g = X.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75);
+    g.addColorStop(0, "rgba(13,13,38,0)"); g.addColorStop(1, "rgba(13,13,38,.55)");
+    X.fillStyle = g; X.fillRect(0, 0, w, h);
+  }
+  function sizeBG() {
+    const dpr = film ? 1 : Math.min(1.5, devicePixelRatio || 1);
+    const w = film ? 1920 : innerWidth, h = film ? 1080 : innerHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  sizeBG(); if (!film) addEventListener("resize", sizeBG);
+
+  /* ---------- cues: "word", "word#2", "word+0.4", "end": a moment in the scene, from the narration ---------- */
+  function when(spec, si) {
+    const m = spec.trim().match(/^([a-z0-9]*)(?:#(\d+))?([+-][\d.]+)?$/i);
+    const sc = TL.scenes[si];
+    const words = TL.words.filter((w) => w.s === si);
+    if (!m) { console.warn("bad cue", spec); return sc.start; }
+    let base;
+    if (!m[1]) base = words[0].t0;
+    else if (m[1] === "end") base = sc.end;
+    else {
+      const hit = words.filter((w) => norm(w.w) === norm(m[1]))[(+m[2] || 1) - 1];
+      if (!hit) { console.warn(`cue "${spec}" not spoken in scene ${si + 1}`); return sc.start; }
+      base = hit.t0;
+    }
+    return base + (m[3] ? parseFloat(m[3]) : 0);
+  }
+  const items = [];
+  scenes.forEach((scene, si) => {
+    scene.querySelectorAll("[data-in],[data-out],[data-focus],[data-done],[data-k2]").forEach((el) => {
+      const it = { el, si, dur: parseFloat(el.dataset.dur || "0.65") };
+      if (el.dataset.in) it.tin = when(el.dataset.in, si);
+      if (el.dataset.out) it.tout = when(el.dataset.out, si);
+      if (el.dataset.focus) { const [a, b] = el.dataset.focus.split(".."); it.fa = when(a, si); it.fb = when(b, si); }
+      if (el.dataset.done) it.td = when(el.dataset.done, si);
+      if (el.dataset.k2) it.tk2 = when(el.dataset.k2, si);
+      items.push(it);
+    });
+  });
+  const groups = [...stage.querySelectorAll("[data-group]")];
+
+  // the opening sting: its parts are timed from the sting's hit, and it gives way to scene 1
+  const intro = document.getElementById("intro"), chrome = stage.querySelector(".chrome");
+  const introParts = [...intro.querySelectorAll("[data-at]")].map((el) => ({ el, at: TL.intro.hit + parseFloat(el.dataset.at), dur: parseFloat(el.dataset.dur) }));
+  function renderIntro(t) {
+    const v = 1 - clamp((t - (TL.intro.end - 0.45)) / 0.45);
+    intro.style.visibility = v > 0 ? "visible" : "hidden";
+    intro.style.opacity = v;
+    chrome.style.opacity = clamp((t - (TL.intro.end - 0.2)) / 0.5);
+    if (v <= 0) return;
+    for (const p of introParts) p.el.style.setProperty("--k", ease((t - p.at) / p.dur).toFixed(4));
+  }
+
+  function render(t) {
+    renderIntro(t);
+    let current = 0;
+    TL.scenes.forEach((sc, i) => {
+      const last = i === TL.scenes.length - 1;
+      const vin = clamp((t - sc.start) / 0.45), vout = last ? 1 : 1 - clamp((t - (sc.end - 0.3)) / 0.3);
+      const v = t >= sc.start && (last || t < sc.end) ? Math.min(vin, vout) : 0;
+      scenes[i].style.visibility = v > 0 ? "visible" : "hidden";
+      scenes[i].style.opacity = v;
+      if (t >= sc.start) current = i;
+    });
+    for (const it of items) {
+      if (scenes[it.si].style.visibility === "hidden") continue;
+      const s = it.el.style;
+      if (it.tin !== undefined) s.setProperty("--k", ease((t - it.tin) / it.dur).toFixed(4));
+      if (it.tout !== undefined) s.setProperty("--x", ease((t - it.tout) / 0.4).toFixed(4));
+      if (it.fa !== undefined) s.setProperty("--f", (ease((t - it.fa) / 0.4) * (1 - ease((t - it.fb) / 0.4))).toFixed(4));
+      if (it.td !== undefined) s.setProperty("--d", ease((t - it.td) / 0.5).toFixed(4));
+      if (it.tk2 !== undefined) s.setProperty("--k2", ease((t - it.tk2) / 0.5).toFixed(4));
+    }
+    for (const g of groups) {
+      let m = 0;
+      g.querySelectorAll(":scope > [data-focus]").forEach((c) => { m = Math.max(m, +(c.style.getPropertyValue("--f") || 0)); });
+      g.style.setProperty("--g", m.toFixed(4));
+    }
+    const sc = TL.scenes[current];
+    document.getElementById("chapterLabel").textContent = `${String(sc.n).padStart(2, "0")} / ${String(TL.scenes.length).padStart(2, "0")} · ${sc.title}`;
+    const c = TL.captions.find((c) => t >= c.t0 && t < c.t1);
+    if (c) { if (cap.textContent !== c.text) cap.textContent = c.text; cap.classList.add("on"); } else cap.classList.remove("on");
+    return current;
+  }
+
+  window.seek = (t) => { render(t); drawBG(t, t); };
+  window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((im) => im.decode().catch(() => {}))]);
+  if (film) { window.seek(0); return; }
+
+  /* ---------- web player ---------- */
+  const vo = document.getElementById("vo");
+  const playBtn = document.getElementById("play"), playIcon = document.getElementById("playIcon"), over = document.getElementById("playover");
+  const scrub = document.getElementById("scrub"), fill = document.getElementById("fill"), knob = document.getElementById("knob");
+  const timeEl = document.getElementById("time"), ccBtn = document.getElementById("cc"), chapters = document.getElementById("chapters");
+  const D = TL.duration;
+  const poster = when("time", 0) + 0.9;   // at rest, show the opening complete: decks, their rules, the headline
+  let clock = 0, playing = false, last = performance.now(), drift = 0;
+
+  function fit() { stage.style.transform = `scale(${screen.clientWidth / 1920})`; }
+  new ResizeObserver(fit).observe(screen); fit();
+
+  TL.scenes.forEach((sc, i) => {
+    const b = document.createElement("button");
+    b.className = "chap"; b.type = "button";
+    b.innerHTML = `<span class="n">${String(sc.n).padStart(2, "0")}</span><span>${sc.title}</span><span class="d">${fmt(i === 0 ? 0 : sc.start)}</span>`;
+    b.addEventListener("click", () => go(i === 0 ? 0 : sc.start + 0.05));
+    chapters.appendChild(b);
+    const tk = document.createElement("i"); tk.className = "tick"; tk.style.left = `${(sc.start / D) * 100}%`; scrub.appendChild(tk);
+  });
+
+  function now() { return vo.readyState >= 1 && !vo.error ? vo.currentTime : clock; }
+  function paint(t) {
+    const rest = !playing && t === 0;
+    const cur = render(rest ? poster : t);
+    if (rest) cap.classList.remove("on");
+    const p = (t / D) * 100;
+    fill.style.width = `${p}%`; knob.style.left = `${p}%`;
+    timeEl.textContent = `${fmt(t)} / ${fmt(D)}`;
+    scrub.setAttribute("aria-valuenow", Math.round(t));
+    [...chapters.children].forEach((b, i) => b.setAttribute("aria-current", i === cur ? "true" : "false"));
+  }
+  function go(t) { t = Math.max(0, Math.min(D, t)); clock = t; try { vo.currentTime = t; } catch (e) {} paint(t); }
+  function setPlaying(p) {
+    playing = p; over.hidden = p;
+    playIcon.setAttribute("d", p ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 4l14 8-14 8z");
+    playBtn.setAttribute("aria-label", p ? "Pause" : "Play");
+    if (p) vo.play().catch(() => {}); else vo.pause();
+  }
+  function frame(ts) {
+    const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+    if (!reduce) drift += dt;
+    if (playing) {
+      if (vo.paused || vo.error) clock += dt; else clock = vo.currentTime;
+      if (clock >= D) { clock = D; setPlaying(false); }
+      paint(clock);
+    }
+    drawBG(drift, clock);
+    requestAnimationFrame(frame);
+  }
+  playBtn.addEventListener("click", () => { if (!playing && now() >= D - 0.1) go(0); setPlaying(!playing); });
+  over.addEventListener("click", () => setPlaying(true));
+  ccBtn.addEventListener("click", () => { const on = ccBtn.getAttribute("aria-pressed") !== "true"; ccBtn.setAttribute("aria-pressed", on); document.body.classList.toggle("nocc", !on); });
+  function seekFrom(e) { const r = scrub.getBoundingClientRect(); go(((e.clientX - r.left) / r.width) * D); }
+  scrub.addEventListener("pointerdown", (e) => { scrub.setPointerCapture(e.pointerId); seekFrom(e); scrub.onpointermove = seekFrom; });
+  scrub.addEventListener("pointerup", () => { scrub.onpointermove = null; });
+  scrub.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") go(now() + 5); if (e.key === "ArrowLeft") go(now() - 5); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " || e.target.closest("button, a, [role=slider]")) return;
+    e.preventDefault(); setPlaying(!playing);
+  });
+  vo.addEventListener("ended", () => setPlaying(false));
+  paint(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
